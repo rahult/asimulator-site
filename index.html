@@ -1,205 +1,118 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>asimulator: Deterministic Simulation Testing &amp; Multiverse Debugging</title>
-  <meta name="description" content="Find split-brain, crash-durability, clock-jump, and temporal liveness bugs before production. Deterministic Simulation Testing combining Antithesis, Hegel shrinking, and Bombadil LTL.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>asimulator · Test a retry fix</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <meta name="description" content="Test a retry against your own handler. Compare the failing build with a fix, verify committed effects and keep the regression in CI.">
+  <link rel="stylesheet" href="./studio.css">
   <link rel="stylesheet" href="./styles.css">
+  <script src="./trace.js" defer></script>
+  <script src="./pilot.js" defer></script>
 </head>
-<body>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#top">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="3" cy="8" r="2"></circle>
-            <circle cx="13" cy="3.5" r="2"></circle>
-            <circle cx="13" cy="12.5" r="2"></circle>
-            <path d="M5 8h3l3-4.5M8 8l3 4.5"></path>
-          </svg>
-        </span>
-        <strong>asimulator</strong>
-      </a>
-      <nav aria-label="Primary navigation">
-        <a href="#pillars">Architecture</a>
-        <a href="#workloads">Benchmarks</a>
-        <a href="#pricing">Pricing</a>
-        <a class="btn btn-primary" href="https://asimulator.rahultrikha.com">Launch Workbench</a>
-      </nav>
-    </div>
+<body id="top">
+  <header class="studio-header">
+    <a class="wordmark" href="#top" aria-label="asimulator home"><svg viewBox="0 0 34 26" aria-hidden="true"><path d="M2 23 22 3M11 23l9-9m4-4 7-7M19 23l11-11"/></svg>asimulator</a>
+    <nav aria-label="Main"><a href="#verify">Retry check</a><a href="#install">CLI</a><a href="#pilot">Pilot</a></nav>
+    <a class="action invite" href="https://asimulator.clear-ridge-650.runkeg.dev/workbench">Playground <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
   </header>
-
-  <main id="top">
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <h1>Find every distributed bug deterministically before production.</h1>
-          <p class="lead">
-            <code>asimulator</code> wraps multi-node systems inside a controlled virtual clock, virtual network, and crash-consistent storage envelope. It branches Copy-on-Write snapshots across a Multiverse tree, shrinks counterexamples with Hegel delta debugging, verifies Bombadil LTL liveness, and replays every bug bit-for-bit via BLAKE3 digests.
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="https://asimulator.rahultrikha.com">Open Live Multiverse Playground</a>
-            <a class="btn btn-lg" href="#pricing">View Plans &amp; Self-Hosting</a>
-          </div>
-          <dl class="proof-strip">
-            <div><dt>Replay Integrity</dt><dd class="mono">100% BLAKE3</dd></div>
-            <div><dt>Fault Shrinking</dt><dd class="mono">Hegel ddmin</dd></div>
-            <div><dt>Temporal Logic</dt><dd class="mono">Bombadil LTL</dd></div>
-            <div><dt>Auth &amp; Billing</dt><dd class="mono">Clerk B2B/B2C</dd></div>
-          </dl>
-        </div>
-
-        <figure class="specimen">
-          <div class="specimen-bar mono">
-            <span>Specimen Plate: Multiverse Branch Tree &amp; Fault Replay</span>
-            <span class="tag-fail">3 BUGS CAUGHT</span>
-          </div>
-          <svg viewBox="0 0 540 280" width="540" height="280" role="img" aria-label="Multiverse snapshot tree catching split-brain, un-fsynced WAL, and stale lease bugs">
-            <line x1="56" y1="22" x2="56" y2="258" stroke="#D4D2C8" stroke-dasharray="3 4"></line>
-            <line x1="196" y1="22" x2="196" y2="258" stroke="#D4D2C8" stroke-dasharray="3 4"></line>
-            <line x1="336" y1="22" x2="336" y2="258" stroke="#D4D2C8" stroke-dasharray="3 4"></line>
-            <line x1="476" y1="22" x2="476" y2="258" stroke="#D4D2C8" stroke-dasharray="3 4"></line>
-            <text x="56" y="16" text-anchor="middle" fill="#666F7A" font-family="monospace" font-size="10">setup_complete()</text>
-            <text x="196" y="16" text-anchor="middle" fill="#666F7A" font-family="monospace" font-size="10">D1 · Partition</text>
-            <text x="336" y="16" text-anchor="middle" fill="#666F7A" font-family="monospace" font-size="10">D2 · PowerOff / Clock</text>
-            <text x="476" y="16" text-anchor="middle" fill="#666F7A" font-family="monospace" font-size="10">D3 · Violation</text>
-
-            <path d="M56 140 C126 140, 126 72, 196 72 C266 72, 266 56, 336 56 C406 56, 406 56, 476 56" fill="none" stroke="#1D5BBF" stroke-width="1.8"></path>
-            <path d="M56 140 C126 140, 126 140, 196 140 C266 140, 266 140, 336 140 C406 140, 406 140, 476 140" fill="none" stroke="#147A53" stroke-width="1.5"></path>
-            <path d="M56 140 C126 140, 126 212, 196 212 C266 212, 266 220, 336 220 C406 220, 406 220, 476 220" fill="none" stroke="#C9372C" stroke-width="1.8"></path>
-
-            <circle cx="56" cy="140" r="8" fill="#16191D"></circle>
-            <circle cx="196" cy="72" r="6" fill="#1D5BBF"></circle>
-            <circle cx="336" cy="56" r="6" fill="#1D5BBF"></circle>
-            <circle cx="476" cy="56" r="8" fill="#C9372C"></circle>
-            <circle cx="196" cy="140" r="6" fill="#147A53"></circle>
-            <circle cx="336" cy="140" r="6" fill="#147A53"></circle>
-            <circle cx="476" cy="140" r="8" fill="#C9372C"></circle>
-            <circle cx="196" cy="212" r="6" fill="#1D5BBF"></circle>
-            <circle cx="336" cy="220" r="6" fill="#A65F00"></circle>
-            <circle cx="476" cy="220" r="8" fill="#C9372C"></circle>
-
-            <text x="466" y="42" text-anchor="end" fill="#C9372C" font-family="monospace" font-size="10">no_split_brain_writes (660ms)</text>
-            <text x="466" y="126" text-anchor="end" fill="#C9372C" font-family="monospace" font-size="10">acknowledged_writes_durable (800ms)</text>
-            <text x="466" y="206" text-anchor="end" fill="#C9372C" font-family="monospace" font-size="10">linearizable_reads (650ms)</text>
-          </svg>
-          <figcaption class="mono">Real output from <code>asim run --target buggy-kv --seed 42</code> verified by <code>asim replay</code>.</figcaption>
-        </figure>
+  <main>
+    <section class="hero" id="verify" aria-labelledby="hero-title">
+      <div class="lead">
+        <span class="eyebrow">Retry verification <span>/</span> v0.2.0</span>
+        <h1 id="hero-title">Did the retry<br> charge twice?</h1>
+        <p>Run the same delivery twice, with a second transaction in between. Check that both writes survived exactly once, with the right values.</p>
+        <div class="actions"><a class="action primary" href="#install">Try the CLI ↓</a><a class="action" href="#pilot">Book a pilot</a></div>
+        <p class="fine">Runs locally on Linux. Your traces stay with you.</p>
       </div>
-    </section>
-
-    <section id="pillars" class="band">
-      <div class="wrap">
-        <h2>Four Engines in One Deterministic Runtime</h2>
-        <div class="pillar-grid">
-          <article class="plate">
-            <h3>Multiverse Snapshot Tree</h3>
-            <p>Captures Copy-on-Write snapshots at <code>setup_complete()</code> and branches parallel universes guided by a 64KB AFL edge-coverage bitmap and numeric guidance signals.</p>
-          </article>
-          <article class="plate">
-            <h3>Hegel Choice &amp; Shrinking</h3>
-            <p>Cross-language JSON-RPC choice stream (Rust, Python, Go, TS) with Hypothesis Conjecture-style internal shrinking and <code>ddmin</code> fault-tape minimization.</p>
-          </article>
-          <article class="plate">
-            <h3>Bombadil LTL Explorer</h3>
-            <p>Verifies finite-trace Linear Temporal Logic safety (<code>always</code>) and bounded liveness (<code>trigger -&gt; eventually&lt;=k response</code>) across distributed clusters and UI state machines.</p>
-          </article>
-          <article class="plate">
-            <h3>Time-Travel Debugger</h3>
-            <p>Scrub virtual milliseconds backward/forward, inspect live network partitions, wall-clock skews, and dirty vs. fsynced WALs, then fork an alternate timeline to test fixes.</p>
-          </article>
+      <div class="evidence reveal">
+        <div class="case-head">
+          <h2>Test a fix</h2><span class="source">Recorded SQLite runs</span>
         </div>
-      </div>
-    </section>
-
-    <section id="workloads" class="band">
-      <div class="wrap">
-        <h2>Included End-to-End Distributed Benchmarks</h2>
-        <div class="table-wrap plate">
-          <table class="data-table">
-            <thead>
-              <tr><th>Benchmark</th><th>Topology</th><th>Faults Tested</th><th>Key Invariants</th></tr>
-            </thead>
+        <div class="choices" role="group" aria-label="Choose a test case">
+          <button type="button" data-case="good" aria-pressed="true">Fixed</button>
+          <button type="button" data-case="duplicate" aria-pressed="false">Double write</button>
+          <button type="button" data-case="lost_b" aria-pressed="false">Lost B</button>
+          <button type="button" data-case="wrong_amount" aria-pressed="false">Wrong value</button>
+          <button type="button" data-case="missed" aria-pressed="false">Missed retry</button>
+          <button type="button" data-case="unacknowledged" aria-pressed="false">No ACK</button>
+          <button type="button" data-case="without_b" aria-pressed="false">No control</button>
+        </div>
+        <div class="run" data-verdict="PASS">
+          <div class="flow" aria-label="Observed deliveries">
+            <div><small>01</small><b>A</b><span>1 effect</span></div>
+            <div><small>02</small><b>B</b><span>1 effect</span></div>
+            <div><small>03</small><b>A ↻</b><span>1 effect</span></div>
+          </div>
+          <table aria-label="Final committed amounts in USD">
+            <thead><tr><th>Final store · USD</th><th>Expected</th><th>Observed</th></tr></thead>
             <tbody>
-              <tr>
-                <td><strong class="mono">buggy-kv / fixed-kv</strong></td>
-                <td>3-node Raft KV</td>
-                <td>Asymmetric partitions, PowerOff before fsync, backward ClockJump</td>
-                <td class="mono">no_split_brain_writes, acknowledged_writes_durable, linearizable_reads</td>
-              </tr>
-              <tr>
-                <td><strong class="mono">distributed-lock / fixed-lock</strong></td>
-                <td>3 coords + 2 workers</td>
-                <td>Kleppmann GC-pause, partitioned lease grants, clock drift</td>
-                <td class="mono">fenced_storage_mutual_exclusion, single_active_lease_per_resource</td>
-              </tr>
-              <tr>
-                <td><strong class="mono">ledger-2pc / fixed-ledger</strong></td>
-                <td>Coordinator + 2 shards</td>
-                <td>Mid-commit PowerOff, duplicated Commit RPCs, concurrent prepares</td>
-                <td class="mono">total_balance_conserved, idempotent_tx_commit, non_negative_account_balances</td>
-              </tr>
-              <tr>
-                <td><strong class="mono">checkout-ui (Bombadil)</strong></td>
-                <td>Stateful Web UI</td>
-                <td>Autonomous click journeys + Hegel shrinking (13 -&gt; 2 clicks)</td>
-                <td class="mono">ltl_non_negative_cart, ltl_checkout_spinner_resolves</td>
-              </tr>
+              <tr><th>Transaction A</th><td>554</td><td id="observed-a">554</td></tr>
+              <tr><th>Transaction B</th><td>554</td><td id="observed-b">554</td></tr>
             </tbody>
           </table>
+          <div class="verdict" role="status" aria-live="polite" aria-atomic="true">
+            <div><strong id="verdict">PASS</strong><code id="exit">exit 0</code></div>
+            <p id="reason">Retry acknowledged. A and B each retained one matching effect after reopen.</p>
+          </div>
         </div>
       </div>
     </section>
-
-    <section id="pricing" class="band">
-      <div class="wrap">
-        <h2>Transparent Open-Core &amp; Cloud Pricing</h2>
-        <p class="lead-sm">Managed with Clerk Organizations &amp; Clerk Billing, plus signed offline license keys for air-gapped Enterprise clusters.</p>
-        <div class="pricing-grid">
-          <article class="plate">
-            <h3>Open-Core Free</h3>
-            <div class="price mono">$0<span>/mo</span></div>
-            <ul>
-              <li>Local single-node CLI &amp; Multiverse Playground</li>
-              <li>Up to 80 Multiverse branches per run</li>
-              <li>500 included cloud sim-credits / month</li>
-              <li>Hegel shrinking &amp; Bombadil LTL explorer</li>
-            </ul>
-            <a class="btn btn-full" href="https://asimulator.rahultrikha.com">Start Free</a>
-          </article>
-          <article class="plate plate-featured">
-            <h3>Team Pro</h3>
-            <div class="price mono">$299<span>/mo</span></div>
-            <ul>
-              <li>Up to 1,000 Multiverse branches / run (16 runners)</li>
-              <li>10,000 sim-credits / month ($0.08/credit overage)</li>
-              <li>Full Hegel counterexample shrinking &amp; PR checks</li>
-              <li>90-day repro vault &amp; team Organizations via Clerk</li>
-            </ul>
-            <a class="btn btn-primary btn-full" href="https://asimulator.rahultrikha.com">Upgrade via Clerk Billing</a>
-          </article>
-          <article class="plate">
-            <h3>Enterprise Hypervisor</h3>
-            <div class="price mono">$2,500<span>/mo</span></div>
-            <ul>
-              <li>Up to 10,000 branches / run (128 KVM/QEMU runners)</li>
-              <li>250,000 sim-credits / month ($0.04/credit overage)</li>
-              <li>BYOC VPC deployment &amp; signed offline license keys</li>
-              <li>365-day audit vault, SAML SSO &amp; SLA</li>
-            </ul>
-            <a class="btn btn-full" href="https://asimulator.rahultrikha.com">Activate Enterprise</a>
-          </article>
-        </div>
+    <section class="split" id="install">
+      <div>
+        <span class="eyebrow">Quick start <span>/</span> Linux x86-64</span>
+        <h2>Run it in your repo</h2>
+        <p>Start with the SQLite example. Replace it with your synchronous handler and an independent read of the committed rows. Generate a GitHub Actions check that fails on a violation or incomplete evidence.</p>
+        <div class="links"><a href="https://github.com/rahult/asimulator-site/releases/download/v0.2.0/asimulator-retry-v0.2.0-linux-x86_64.tar.gz">Download CLI ↓</a><a href="https://github.com/rahult/asimulator-site/blob/v0.2.0/PILOT.md">Integration guide ↗</a><a href="https://github.com/rahult/asimulator-site/blob/v0.2.0/.github/workflows/asimulator-ci.yml">CI example ↗</a></div>
+      </div>
+      <div class="terminal">
+        <div><span>Bash · Python 3 with SQLite</span><button id="copy-install" type="button">Copy commands</button></div>
+        <pre tabindex="0"><code id="install-code">base=https://github.com/rahult/asimulator-site/releases/download/v0.2.0
+file=asimulator-retry-v0.2.0-linux-x86_64.tar.gz
+curl -fsSLO "$base/$file" &amp;&amp;
+echo '968e91375aa860ccf93980160d96db16b94d78b4ba8e6edb515894261db79143  asimulator-retry-v0.2.0-linux-x86_64.tar.gz' | sha256sum -c - &amp;&amp;
+tar -xzf "$file" &amp;&amp;
+cd asimulator-retry-v0.2.0-linux-x86_64 &amp;&amp;
+python3 examples/retry/observe.py runs &amp;&amp;
+./asim check-retry --baseline runs/before.json \
+  --candidate runs/after.json</code></pre>
+      </div>
+    </section>
+    <section class="split" id="replay">
+      <div>
+        <span class="eyebrow">Simulated ledger <span>/</span> Seed 42</span>
+        <h2>Watch the second debit</h2>
+        <p>In this three-node model, shard B receives a duplicate commit at 170 ms. Inspect the two builds side by side and verify the saved trace.</p>
+        <a class="action" href="https://asimulator.clear-ridge-650.runkeg.dev/">Replay failure ↗</a>
+      </div>
+      <a class="preview" href="https://asimulator.clear-ridge-650.runkeg.dev/" aria-label="Open the replay of the duplicate commit">
+        <div class="trace-window"><svg class="waterfall" role="img" aria-label="Commit reaches shard B twice, at 150 and 170 milliseconds"></svg></div>
+        <p class="fallback" hidden>Open the recorded ledger replay →</p>
+        <div class="totals"><span>Buggy <b>3,446</b></span><span>Fixed <b>4,000</b></span><strong>−554</strong></div>
+      </a>
+    </section>
+    <section id="pilot" class="split">
+      <div>
+        <span class="eyebrow">Guided pilot <span>/</span> US$500 fixed</span>
+        <h2>Bring one retry bug</h2>
+        <p>Start with a free 20-minute fit call. If we can reproduce your issue locally, we’ll agree on the test and price before you commit.</p>
+        <a class="action primary" href="mailto:rahul.trikha@gmail.com?subject=asimulator%20pilot%20fit%20call&amp;body=I%20would%20like%20to%20book%20a%2020-minute%20fit%20call.%20My%20test%20stack%20is%20">Request a private call ↗</a>
+        <p class="fine">Email <a href="mailto:rahul.trikha@gmail.com">rahul.trikha@gmail.com</a> with your stack and availability only. Leave out credentials, customer data and incident details.</p>
+      </div>
+      <div class="scope">
+        <h3>What you take away</h3>
+        <ul>
+          <li>One local adapter for a synchronous handler and a disposable test store.</li>
+          <li>A failing baseline, a passing fix and a deliberately skipped retry that blocks CI.</li>
+          <li>A regression check your team can rerun, with a redacted receipt.</li>
+        </ul>
+        <p>One 90-minute working session plus a follow-up review. Invoiced on delivery. No subscription.</p>
+        <p class="fine">The CLI trusts your observations. This test does not certify concurrent races, delayed jobs or live payment systems.</p>
       </div>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <span class="mono">asimulator · asimulator.rahultrikha.com</span>
-      <a href="https://asimulator.rahultrikha.com">Open Live Workbench</a>
-    </div>
-  </footer>
+  <footer><a href="#top">asimulator ↑</a><a href="https://github.com/rahult/asimulator-site/releases/tag/v0.2.0">Release &amp; checksums</a><a href="mailto:rahul.trikha@gmail.com?subject=asimulator%20CLI%20support">Support ↗</a></footer>
+  <script type="application/json" id="cases">{"good":{"deliveries":[["A",1,true],["B",1,true],["A",1,true]],"rows":[["A",554],["B",554]],"verdict":"PASS","code":0,"reason":"Retry acknowledged. A and B each retained one matching effect after reopen."},"duplicate":{"deliveries":[["A",1,true],["B",1,true],["A",2,true]],"rows":[["A",554],["A",554],["B",554]],"verdict":"FAIL","code":1,"reason":"Expected exactly one cumulative effect at each delivery."},"missed":{"deliveries":[["A",1,true],["B",1,true]],"rows":[["A",554],["B",554]],"verdict":"INCONCLUSIVE","code":2,"reason":"Expected three observed deliveries on each build: A, B, retry A."},"unacknowledged":{"deliveries":[["A",1,false],["B",1,false],["A",1,false]],"rows":[["A",554],["B",554]],"verdict":"FAIL","code":1,"reason":"Candidate did not acknowledge every delivery."},"lost_b":{"deliveries":[["A",1,true],["B",1,true],["A",1,true]],"rows":[["A",554]],"verdict":"FAIL","code":1,"reason":"Final store must contain exactly the intended effects for A and B."},"wrong_amount":{"deliveries":[["A",1,true],["B",1,true],["A",1,true]],"rows":[["A",0],["B",0]],"verdict":"FAIL","code":1,"reason":"Final store must contain exactly the intended effects for A and B."},"without_b":{"deliveries":[["A",1,true],["A",1,true]],"rows":[["A",554]],"verdict":"INCONCLUSIVE","code":2,"reason":"Expected three observed deliveries on each build: A, B, retry A."}}</script>
 </body>
 </html>
