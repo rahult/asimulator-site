@@ -1,6 +1,6 @@
 # Checking concurrent histories
 
-Would a single correct register produce these results if concurrent operations happened in some valid order? Use `check-history` for completed and pending operations. Use asimulator 0.3.0 from the unpacked bundle.
+Would a single correct register produce these results if concurrent operations happened in some valid order? Use `check-history` for completed and pending operations. Use asimulator 0.3.1 from the unpacked bundle.
 
 ## Try a stale read
 

@@ -1,67 +1,107 @@
-# Verify an HTTP handler against saved records
+# Test a webhook retry
 
-This project exercises a loopback HTTP server and a disposable SQLite database. There is no external network dependency and no API token. The demo runs on Python 3.10 or later with its standard library. Use the Linux x86-64 CLI and fresh output directories.
+**Already ran the pilot quick start?** Stay in `webhook-test`. You already have the project, a plan and a GitHub Actions workflow. Continue with the demo below. Your first report is `results/report.html`. In a terminal, read `results/summary.md`.
 
-## From a duplicate to a CI check
+Starting from the downloaded Linux x86-64 bundle instead? From its root run `./asim init --template webhook webhook-test`, then `cd webhook-test` once. This guide assumes Bash, Python 3.10+ with SQLite and the CLI in the parent directory. For a standalone checkout, set `ASIM` to the absolute executable path with `asim.sha256` beside it.
 
-From an unpacked Linux bundle, run the following in Bash. Keep the generated project separate from the bundle.
+## See a duplicate and a repair
 
-```sh
-ASIM="$PWD/asim"
-"$ASIM" init --template webhook webhook-test
-cd webhook-test
-printf 'duplicate\n' > .asim/fixture-mode
-./.asim/check "$ASIM" old broken
-```
-
-Expect exit 1. Open `broken/report.html` and inspect the second A. The original A should be present twice. Use the same plan with the fixture that commits asynchronously and keeps one effect per key.
+Run these commands **inside the generated project**. You can run them again. Each run creates fresh reports under `retry-runs/`.
 
 ```sh
-cp broken/plan.json .asim/plan.json
-printf 'async\n' > .asim/fixture-mode
-./.asim/check "$ASIM" repaired fixed
-"$ASIM" ci-init --exercise
+ASIM="${ASIM:-$PWD/../asim}"
+python3 -B run.py --asim "$ASIM" --demo
 ```
 
-Expect exit 0 and one record per key. The executable `.asim/with-service` starts a loopback server on an unused port and closes it after the verifier exits. The job runs the same adapter and saved plan on push to main, on pull requests and on manual dispatch. Commit the source files, `.asim/` and the generated workflow. Exclude test outputs. Keep executable bits on all three scripts. The `wrong` fixture saves an extra cent and should fail. The `pending` fixture leaves work unfinished and should return exit 2.
+The first test **should fail**. Two separate payments, A and B, have the same value. Retrying A writes it a second time. At checkpoint 3 the old handler stored `AAB` where `AB` was expected. The demo requires that exact failure, then runs both implementations with the same saved plan. Expect a final PASS and a **Fixed** comparison. Open the printed `fixed/report.html` or read `fixed/summary.md`. The demo leaves your tracked configuration unchanged.
 
-## Run all seven controls
+The demo is a synthetic control. It never proves your own handler is correct. To run the configured check again with a new output directory, use
 
 ```sh
-python3 run.py --asim /path/to/asim --out results
+out=$(mktemp -d)
+./.asim/check "$ASIM" sample "$out/replayed"
+cat "$out/replayed/summary.md"
 ```
 
-### What the seven schedules check
+The starter uses a disposable loopback server and a temporary SQLite database. Its default `.asim/fixture-mode` is `async`. The other modes are `duplicate` (extra write), `wrong` (an extra cent), `pending` (unfinished work) and `fixed` (synchronous repair). Only PASS exits 0. A failed invariant exits 1. Unconfirmed results exit 2. Both block the build.
 
-| Directory | Test |
+## Run all seven HTTP checks
+
+```sh
+python3 -B run.py --asim "$ASIM"
+```
+
+Each run prints a fresh directory. Use `--out` only with an unused path. This suite uses its own disposable fixtures.
+
+| Report | Observation |
 | --- | --- |
-| lost-response | The client sends A, verifies its commit via SQL, then is killed before reading the HTTP response. Two histories compare an unkeyed implementation with one that uses a stable business key. |
-| changed-value | A second request with A’s key and a different amount must receive a conflict response and leave the original amount intact. |
-| interrupted | The client sends all but the final byte of the request, then stops. The test server confirms an interrupted body. The subsequent retry must create a single effect. |
-| overlap | Two or four simultaneous deliveries use one key. The runner requires a common measured interval across all HTTP calls and inspects the committed effects. |
-| delayed | The endpoint returns 202. A pending-work query must observe the queue drain before the stored records can pass. |
+| lost-response | Two schedules kill the HTTP client after a separate SQL connection confirms the commit and before the client reads the reply. |
+| changed-value | A different amount under an existing key must be rejected without replacing the original value. |
+| interrupted | A client stops one byte before completing a request. The receiver confirms the incomplete body. |
+| overlap | Two or four deliveries must overlap and preserve one effect per key. |
+| delayed | A 202 response requires the queue to drain before the observer accepts the result. |
 
-Open a directory’s `report.html` to compare checkpoints. The included before and after implementations are deliberately different. The endpoint is a test fixture, with no production data or real payments.
+## Connect your own test service
 
-## Use your own local service
-
-Remove `.asim/fixture-mode` so the example can no longer run. Start your project’s handler with a disposable database. Use the same fixture-specific prefix in your service and SQL queries, with an isolated namespace for every test. Edit `settings.json` to match your API. Keep `adapter.py` unchanged if these conventions work for your service.
-
-- `path` is a POST path on 127.0.0.1. The adapter only connects to the explicit local port and never follows redirects.
-- `accepted` lists successful 2xx responses. `rejected` lists explicit 409 or 422 responses for conflicting payloads. A timeout or unrelated server error cannot prove correct rejection.
-- `payloads` maps a synthetic tag to a JSON body. Exact string values `$fixture`, `$key` and `$business_id` become a unique run prefix, one letter and a stable prefixed key. The HTTP Idempotency-Key header uses that stable prefixed key.
-- `read` is a trusted read-only SQLite query with the named parameter `:fixture`. Return two text columns containing the original letter and a canonical representation of the persisted result. Include every row within scope. Never group away duplicates.
-- `pending` is optional. It must return one integer count of unfinished work in this fixture. Both queries execute against one consistent read-only snapshot per observation.
+Use an isolated database, synthetic records and an endpoint on `127.0.0.1`. Keep production credentials out. Start the service yourself. The example below assumes a local test service on port 18765 backed by an existing SQLite file. Substitute your own port and absolute file path.
 
 ```sh
+rm -f .asim/fixture-mode
 export ASIM_TEST_PORT=18765
 export ASIM_TEST_DB=/absolute/path/to/test.sqlite
-/path/to/asim exercise --build local-1 --out verification \
-  --value USD/700/wallet --conflict-value USD/701/wallet \
-  --crash --parallel --precommit --settle-ms 4000 \
-  -- python3 adapter.py settings.json
 ```
 
-For CI, replace `.asim/with-service` with your service launcher. It receives the verifier command and its arguments. Start the disposable service, wait for readiness, export `ASIM_TEST_PORT` and `ASIM_TEST_DB`, run `"$@"`, then shut down and return the verifier exit code. If the runner already supplies a test service and both variables, the existing launcher uses those settings when the fixture-mode file is absent. An absent service must block the test. The example uses SQLite. For another database, replace the read function in `adapter.py` with an independent, read-only query. Set `.asim/value.txt` to your synthetic effect tag, record a new plan if that tag changes and check the old and repaired builds before requiring CI.
+Edit `settings.json` before running the next step.
 
-For a post-commit kill, the reader must see no existing effect for that key before the request, then observe the new row independently. This mode stops a client, not the database or service. The receiver must wait for a complete request body for the interrupted-body test. Use only the scenarios appropriate to the contract. The runner cannot detect late work after a falsely settled snapshot, external side effects, or a query that hides records.
+- Set `path` to your POST path. `accepted` lists 2xx responses. `rejected` lists explicit 409 or 422 conflicts. A timeout cannot count as a rejected conflict.
+- Each `payloads` key is a synthetic value tag. For example, `seats/2/blue` could map to `{"run":"$fixture","key":"$key","quantity":2,"section":"blue"}`. The adapter substitutes a run-specific prefix, a key letter and, for `$business_id`, a prefixed key. It sends the same stable identifier in the HTTP `Idempotency-Key` header on retries.
+- `read` must select **all** saved effects for `:fixture`. Return two text columns, the original letter and the tag reconstructed from stored fields. Example SQL for a reservations table is `SELECT key, 'seats/' || quantity || '/' || section FROM reservations WHERE run=:fixture`. Preserve duplicate and unexpected rows. For another database, replace the snapshot reader in `adapter.py`.
+- For asynchronous work, `pending` must return a single nonnegative integer for that fixture. Remove the example query for a synchronous handler without a pending table.
+
+### Record your first plan
+
+An old plan will reject a changed value tag. In this example the service reserves two seats in the blue section. Replace that tag with your own. Run it on the earlier implementation first. The `--record` option uses the starter schedule `A B A @100ms`, 10 seconds per call and four seconds to settle. It adds a changed-value check if `.asim/conflict.txt` exists. Omit that file for a single-value test.
+
+```sh
+printf 'seats/2/blue\n' > .asim/value.txt
+trial=$(mktemp -d)
+./.asim/check --record "$ASIM" before "$trial/before"
+```
+
+A known duplicate should exit 1. Inspect the actual failure and review `"$trial/before/plan.json"`. If setup failed or work was still pending, diagnose that before accepting a plan. Once you have confirmed the intended failure, start the repaired service and replay.
+
+```sh
+cp "$trial/before/plan.json" .asim/plan.json
+./.asim/check "$ASIM" after "$trial/after"
+cat "$trial/after/summary.md"
+```
+
+Use actual revision labels in your project. The saved plan contains fingerprints of both value tags. Avoid editing those hashes manually.
+
+### Optional conflict and recovery tests
+
+Use the following only if your service supports these behaviours, both payloads are defined in `settings.json`, and a different quantity under the same key is explicitly rejected. Replace both values together. Review the generated plan before adopting these schedules in CI.
+
+```sh
+printf 'seats/2/blue\n' > .asim/value.txt
+printf 'seats/3/blue\n' > .asim/conflict.txt
+trial=$(mktemp -d)
+./.asim/with-service "$ASIM" exercise --build test-1 --out "$trial/verification" \
+  --value "$(cat .asim/value.txt)" --conflict-value "$(cat .asim/conflict.txt)" \
+  --crash --parallel --precommit --settle-ms 4000 -- ./.asim/adapter
+```
+
+```sh
+cp "$trial/verification/plan.json" .asim/plan.json
+./.asim/check "$ASIM" test-2 "$trial/replayed"
+```
+
+Both local and CI runs need `.asim/conflict.txt` for that plan. To remove the conflict check, remove the file and record a new single-value plan. For a post-commit kill the reader must observe the new row independently. Only the client is killed. The interrupted-body check requires a receiver that waits for a complete request body.
+
+## Keep the check in GitHub Actions
+
+Run `"$ASIM" ci-init --exercise` if the pilot has not created the workflow. An identical workflow is safe to reuse. A different workflow is preserved. Generate an upgrade in a fresh directory and review its diff.
+
+For your own code, replace `.asim/with-service` with a launcher that starts your disposable service, waits for readiness, exports both test variables, runs `"$@"`, shuts the service down and returns the verifier’s exit code. If the runner supplies the service and both variables, the existing launcher uses them when the fixture-mode file is absent. Missing configuration must block execution.
+
+Commit the service code, settings, `.asim/` and `.github/workflows/asimulator-ci.yml` together. Keep the three scripts executable. Keep generated reports and databases out of Git. Run the workflow on a clean checkout. Require the job in branch protection only after checking a failing control and a successful repair. The workflow verifies the pinned Linux executable, runs the saved plan and retains redacted reports for seven days.

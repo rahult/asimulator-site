@@ -3,6 +3,7 @@ import argparse
 from contextlib import ExitStack
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -12,12 +13,68 @@ from fixture import server
 ROOT = Path(__file__).resolve().parent
 
 
+def quick_demo(binary, output):
+    """Run the intentional failure in its own store. Never edit the user's plan or adapter mode."""
+    if not (ROOT / ".asim/fixture-mode").is_file() or any(
+        name in os.environ for name in ("ASIM_TEST_PORT", "ASIM_TEST_DB")
+    ):
+        raise SystemExit("This demo is for the bundled fixture only. Use ./.asim/check for your service.")
+    if (ROOT / ".asim/value.txt").read_text().strip() != "USD/700/wallet" or (ROOT / ".asim/conflict.txt").exists():
+        raise SystemExit("This demo needs the original webhook starter. Use ./.asim/check for a custom value.")
+    print("Synthetic webhook demo. No customer service is being tested.", flush=True)
+    with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+        def client(mode):
+            endpoint = stack.enter_context(server(Path(tmp) / (mode + ".db"), mode))
+            return [sys.executable, ROOT / "client.py", str(endpoint.server_port), endpoint.path]
+
+        old, repaired = client("duplicate"), client("async")
+        base = [binary, "exercise", "--value", "USD/700/wallet"]
+        failed = output / "broken"
+        fixed = output / "fixed"
+        result = subprocess.run([*base, "--build", "duplicate", "--out", failed,
+                                 "--replay", ROOT / ".asim/plan.json", "--", *old], cwd=ROOT)
+        if result.returncode != 1 or not (failed / "report.json").is_file():
+            raise SystemExit("Expected a recorded failure from the duplicate webhook. Check your starter settings.")
+        cases = json.loads((failed / "report.json").read_text())["cases"]
+        if len(cases) != 1:
+            raise SystemExit("Use a fresh webhook starter for the single-schedule demo.")
+        case = cases[0]
+        if (case["reason"], case["key"], case["steps"][-1]["observed"]) != ("Duplicate effect", "A", "AAB"):
+            raise SystemExit("The failing control did not reproduce duplicate A.")
+        print("Expected failure confirmed. Replaying its plan against both handlers.", flush=True)
+        subprocess.run([*base, "--build", "repaired", "--out", fixed,
+                        "--replay", failed / "plan.json", "--expect-failure", "duplicate:A",
+                        "--reference-build", "duplicate", "--reference", *old,
+                        "--", *repaired], cwd=ROOT, check=True)
+        if (failed / "plan.json").read_bytes() != (fixed / "plan.json").read_bytes():
+            raise SystemExit("Replay changed the plan")
+        print("Verified duplicate A (AAB) and repaired store (AB).")
+        print(f"Compare both runs in {fixed / 'report.html'}")
+        print(f"Terminal summary: {fixed / 'summary.md'}")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--asim",required=True,type=lambda arg: Path(arg).resolve())
-    parser.add_argument("--out",required=True,type=lambda arg: Path(arg).resolve())
-    args=parser.parse_args()
-    args.out.mkdir(parents=True, exist_ok=False)
+    parser.add_argument("--asim", required=True, help="CLI path or name on PATH")
+    parser.add_argument("--demo", action="store_true", help="Compare the duplicate and repaired webhook using the same plan")
+    parser.add_argument("--out", type=lambda arg: Path(arg).resolve(), help="New output folder (default: a unique subfolder of retry-runs)")
+    args = parser.parse_args()
+    binary = shutil.which(args.asim)
+    if not binary:
+        parser.error("Cannot find the executable. Use --asim ../asim from the generated webhook-test directory.")
+    args.asim = Path(binary).resolve()
+    if args.out:
+        try:
+            args.out.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            parser.error("Output already exists. Choose a fresh --out directory or omit --out.")
+    else:
+        runs = ROOT / "retry-runs"
+        runs.mkdir(exist_ok=True)
+        args.out = Path(tempfile.mkdtemp(dir=runs, prefix="demo-" if args.demo else "controls-"))
+    if args.demo:
+        return quick_demo(args.asim, args.out)
+    print("Running seven synthetic checks with a disposable SQLite database.", flush=True)
     with tempfile.TemporaryDirectory() as temp, ExitStack() as stack:
         services={}
         for mode in ["duplicate", "blind", "fixed", "async"]:

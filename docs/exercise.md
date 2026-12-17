@@ -1,6 +1,6 @@
 # Exercise a real handler
 
-The `exercise` command in asimulator 0.3.0 drives a local test adapter. It starts a fresh child for each operation, reads committed effects independently after every wave, and opens another reader at the end. It can compare two actual builds, kill a worker after commit, require measured overlap, restore a stream or reduce a failure. Use the [HTTP starter](../examples/webhook/README.md) for a local webhook. Use `check-retry` for previously captured v2 before-and-after traces.
+The `exercise` command in asimulator 0.3.1 drives a local test adapter. It starts a fresh child for each operation, reads committed effects independently after every wave, and opens another reader at the end. It can compare two actual builds, kill a worker after commit, require measured overlap, restore a stream or reduce a failure. Use the [HTTP starter](../examples/webhook/README.md) for a local webhook. Use `check-retry` for previously captured v2 before-and-after traces.
 
 ## One minute with SQLite
 

@@ -1,9 +1,22 @@
 #!/usr/bin/env bash
-# Run from the generated project. Positional arguments are the CLI, build and output path.
 set -euo pipefail
+record=false
+if [[ ${1:-} == --record ]]; then record=true; shift; fi
+if [[ $# -ne 3 || -z "$1" || -z "$2" || -z "$3" ]]; then
+  echo 'Usage: ./.asim/check [--record] ASIM_PATH BUILD NEW_OUTPUT_DIRECTORY' >&2
+  exit 2
+fi
 cd "$(dirname "$0")/.."
-: "${1:?Supply the path to asim}" "${2:?Supply the tested revision}" "${3:?Supply an unused results path}"
-args=()
+if [[ -e $3 || -L $3 ]]; then
+  echo "Output already exists: $3. Choose a new results directory." >&2
+  exit 1
+fi
+args=(--replay .asim/plan.json)
+if [[ $record == true ]]; then
+  echo 'Recording the starter schedule with the current value tag. Review the new plan before copying it to .asim/plan.json.'
+  args=(--schedule 'A B A @100ms' --timeout-ms 10000 --settle-ms 4000)
+  if [[ -f .asim/conflict.txt ]]; then args+=(--schedule 'A B ^A A'); fi
+fi
 if [[ -f .asim/conflict.txt ]]; then args+=(--conflict-value="$(cat .asim/conflict.txt)"); fi
 exec .asim/with-service "$1" exercise --build "$2" --out "$3" --value="$(cat .asim/value.txt)" \
-    --replay .asim/plan.json "${args[@]}" -- ./.asim/adapter
+    "${args[@]}" -- ./.asim/adapter

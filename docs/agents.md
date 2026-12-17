@@ -1,6 +1,6 @@
 # Inspect asimulator reports with a coding assistant
 
-The 0.3.0 binary supports a read-only [Model Context Protocol server](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio). It communicates over standard input and output. There is no HTTP listener, workspace search or tool for executing a command.
+The 0.3.1 binary supports a read-only [Model Context Protocol server](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio). It communicates over standard input and output. There is no HTTP listener, workspace search or tool for executing a command.
 
 ## Start with the four example runs
 

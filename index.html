@@ -20,7 +20,7 @@
   <main>
     <section class="hero" id="verify" aria-labelledby="hero-title">
       <div class="lead">
-        <span class="eyebrow">Retry verification <span>/</span> v0.3.0</span>
+        <span class="eyebrow">Retry verification <span>/</span> v0.3.1</span>
         <h1 id="hero-title">Did the retry<br> charge twice?</h1>
         <p>Run the same delivery twice, with a second transaction in between. Check that both writes survived exactly once, with the right values.</p>
         <div class="actions"><a class="action primary" href="#install">Try the CLI ↓</a><a class="action" href="#pilot">Book a pilot</a></div>
@@ -63,21 +63,22 @@
       <div>
         <span class="eyebrow">Quick start <span>/</span> Linux x86-64</span>
         <h2>Run it in your repo</h2>
-        <p>Start a disposable webhook, inspect the stored results and keep the same retry schedule and time limits in GitHub Actions. Replace the sample with your own handler before relying on the check.</p>
-        <div class="links"><a href="https://github.com/rahult/asimulator-site/releases/download/v0.3.0/asimulator-retry-v0.3.0-linux-x86_64.tar.gz">Download CLI ↓</a><a href="https://github.com/rahult/asimulator-site/blob/v0.3.0/PILOT.md">Integration guide ↗</a><a href="https://github.com/rahult/asimulator-site/blob/v0.3.0/.github/workflows/asimulator-ci.yml">CI example ↗</a></div>
+        <p>Run these commands in a new folder. Expect PASS for the sample webhook. Stay in <code>webhook-test</code> and follow the guide to see a duplicate and its repair.</p>
+        <div class="links"><a href="https://github.com/rahult/asimulator-site/releases/download/v0.3.1/asimulator-retry-v0.3.1-linux-x86_64.tar.gz">Download CLI ↓</a><a href="https://github.com/rahult/asimulator-site/blob/v0.3.1/PILOT.md#see-the-failure-and-the-fix">Continue the demo ↗</a><a href="https://github.com/rahult/asimulator-site/blob/v0.3.1/.github/workflows/asimulator-ci.yml">CI example ↗</a></div>
       </div>
       <div class="terminal">
         <div><span>Bash · Python 3.10+ with SQLite</span><button id="copy-install" type="button">Copy commands</button></div>
-        <pre tabindex="0"><code id="install-code">base=https://github.com/rahult/asimulator-site/releases/download/v0.3.0
-file=asimulator-retry-v0.3.0-linux-x86_64.tar.gz
+        <pre tabindex="0"><code id="install-code">base=https://github.com/rahult/asimulator-site/releases/download/v0.3.1
+file=asimulator-retry-v0.3.1-linux-x86_64.tar.gz
 curl -fsSLO "$base/$file" &amp;&amp;
-echo '6f01ed8f8e77ac3781501eccafe1e07133cc1b0a82d4e04f861672de75bae31f  asimulator-retry-v0.3.0-linux-x86_64.tar.gz' | sha256sum -c - &amp;&amp;
+echo '6ce8d3319938b1d7f756b13920308f60223e57e142d232fce7606613cf216a87  asimulator-retry-v0.3.1-linux-x86_64.tar.gz' | sha256sum -c - &amp;&amp;
 tar -xzf "$file" &amp;&amp;
-cd asimulator-retry-v0.3.0-linux-x86_64 &amp;&amp;
-./asim init --template webhook webhook-test &amp;&amp;
-./asim ci-init --exercise --dir webhook-test &amp;&amp;
+cd asimulator-retry-v0.3.1-linux-x86_64 &amp;&amp;
+ASIM="$PWD/asim" &amp;&amp;
+"$ASIM" init --template webhook webhook-test &amp;&amp;
 cd webhook-test &amp;&amp;
-./.asim/check ../asim sample results</code></pre>
+"$ASIM" ci-init --exercise &amp;&amp;
+./.asim/check "$ASIM" sample results</code></pre>
       </div>
     </section>
     <section class="split" id="replay">
@@ -113,7 +114,7 @@ cd webhook-test &amp;&amp;
       </div>
     </section>
   </main>
-  <footer><a href="#top">asimulator ↑</a><a href="https://github.com/rahult/asimulator-site/releases/tag/v0.3.0">Release &amp; checksums</a><a href="mailto:rahul.trikha@gmail.com?subject=asimulator%20CLI%20support">Support ↗</a></footer>
+  <footer><a href="#top">asimulator ↑</a><a href="https://github.com/rahult/asimulator-site/releases/tag/v0.3.1">Release &amp; checksums</a><a href="mailto:rahul.trikha@gmail.com?subject=asimulator%20CLI%20support">Support ↗</a></footer>
   <script type="application/json" id="cases">{"good":{"deliveries":[["A",1,true],["B",1,true],["A",1,true]],"rows":[["A",554],["B",554]],"verdict":"PASS","code":0,"reason":"Retry acknowledged. A and B each retained one matching effect after reopen."},"duplicate":{"deliveries":[["A",1,true],["B",1,true],["A",2,true]],"rows":[["A",554],["A",554],["B",554]],"verdict":"FAIL","code":1,"reason":"Expected exactly one cumulative effect at each delivery."},"missed":{"deliveries":[["A",1,true],["B",1,true]],"rows":[["A",554],["B",554]],"verdict":"INCONCLUSIVE","code":2,"reason":"Expected three observed deliveries on each build: A, B, retry A."},"unacknowledged":{"deliveries":[["A",1,false],["B",1,false],["A",1,false]],"rows":[["A",554],["B",554]],"verdict":"FAIL","code":1,"reason":"Candidate did not acknowledge every delivery."},"lost_b":{"deliveries":[["A",1,true],["B",1,true],["A",1,true]],"rows":[["A",554]],"verdict":"FAIL","code":1,"reason":"Final store must contain exactly the intended effects for A and B."},"wrong_amount":{"deliveries":[["A",1,true],["B",1,true],["A",1,true]],"rows":[["A",0],["B",0]],"verdict":"FAIL","code":1,"reason":"Final store must contain exactly the intended effects for A and B."},"without_b":{"deliveries":[["A",1,true],["A",1,true]],"rows":[["A",554]],"verdict":"INCONCLUSIVE","code":2,"reason":"Expected three observed deliveries on each build: A, B, retry A."}}</script>
 </body>
 </html>
