@@ -1,19 +1,19 @@
-# Verify a synchronous retry with asim 0.2.0
+# Verify a synchronous retry with asim 0.3.0
 
-The retry CLI checks two local observations of **one business operation** that should commit exactly once per key. It never connects to a production store. The adapter you run supplies the evidence. Start with a test database and synthetic values.
+The `check-retry` command checks two local observations of **one business operation** that should commit exactly once per key. It never connects to a production store. The adapter you run supplies the evidence. Start with a test database and synthetic values.
 
 ## Quick start
 
-Use Linux x86-64 with glibc (tested on Debian 12 and intended for Ubuntu 24.04 runners), Bash, coreutils and Python 3 with SQLite for the examples. The [versioned release](https://github.com/rahult/asimulator-site/releases/tag/v0.2.0) includes the bundle, checksums and license notices. Verify the archive before extracting it.
+Use Linux x86-64 with glibc (tested on Debian 12 and intended for Ubuntu 24.04 runners), Bash, coreutils and Python 3 with SQLite for the examples. The [versioned release](https://github.com/rahult/asimulator-site/releases/tag/v0.3.0) includes the bundle, checksums and license notices. Verify the archive before extracting it.
 
 ```sh
-base=https://github.com/rahult/asimulator-site/releases/download/v0.2.0
-archive=asimulator-retry-v0.2.0-linux-x86_64.tar.gz
+base=https://github.com/rahult/asimulator-site/releases/download/v0.3.0
+archive=asimulator-retry-v0.3.0-linux-x86_64.tar.gz
 curl -fsSLO "$base/$archive"
 curl -fsSLO "$base/SHA256SUMS"
 grep "  $archive$" SHA256SUMS | sha256sum --check -
 tar -xzf "$archive"
-cd asimulator-retry-v0.2.0-linux-x86_64
+cd asimulator-retry-v0.3.0-linux-x86_64
 sha256sum --check asim.sha256
 ./asim --version
 python3 examples/retry/observe.py runs
@@ -21,6 +21,21 @@ python3 examples/retry/observe.py runs
 ```
 
 Expect PASS. Use `runs/before.json` again as the candidate to see FAIL. Use `runs/missed.json` to see INCONCLUSIVE. Only PASS exits zero.
+
+## Run a live local test
+
+From the unpacked bundle, use Python 3.10+ with SQLite. The self-test uses a disposable HTTP fixture. The starter checks a second local fixture and generates a GitHub Actions workflow.
+
+```sh
+./asim doctor --out self-test
+./asim init --template webhook webhook-test
+./asim ci-init --exercise --dir webhook-test
+cd webhook-test
+./.asim/check ../asim sample results
+cd ..
+```
+
+Open `webhook-test/results/report.html` to see the result. Follow the [webhook guide](examples/webhook/README.md) to demonstrate a failing build and replace the sample with your own test service. [Active scenarios](docs/exercise.md), [concurrent histories](docs/histories.md) and [assistant integration](docs/agents.md) explain the other checks. Keep the original v2 observation format for the following trace comparison.
 
 ## Test a clean repository
 

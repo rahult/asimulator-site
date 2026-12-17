@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "initial": {"subscription": "new"},
+  "operations": [
+    {"key": "subscription", "call": 10, "return": 70, "action": {"write": "active"}},
+    {"key": "subscription", "call": 20, "return": 40, "action": {"read": "active"}},
+    {"key": "subscription", "call": 50, "return": 60, "action": {"read": "new"}}
+  ]
+}

@@ -1,9 +1,19 @@
-# asimulator retry verification
+# asimulator 0.3.0
 
-[Try the seven cases](https://asimulator.clear-ridge-650.runkeg.dev/pilot) · [Download the Linux x86-64 CLI](https://github.com/rahult/asimulator-site/releases/tag/v0.2.0) · [Integration guide](PILOT.md)
+[Install the Linux CLI](PILOT.md) · [Review a real retry](https://asimulator.clear-ridge-650.runkeg.dev/evidence) · [Download the release](https://github.com/rahult/asimulator-site/releases/tag/v0.3.0)
 
-This repository runs the generated [retry workflow](.github/workflows/asimulator-ci.yml) against a [sample credit handler](example/credits.py). It has no Rust workspace. The [adapter](.asim/observe.py) uses disposable SQLite stores, synthetic events and an independent final read. The [failing baseline](.asim/baseline.json) is fixed. Only the redacted verification receipt is retained by the workflow.
+This repository runs the [generated GitHub Actions check](.github/workflows/asimulator-ci.yml) against a disposable local webhook. Inspect the [latest job](https://github.com/rahult/asimulator-site/actions/workflows/asimulator-ci.yml) for the observed keys, first differing checkpoint, timing and offline report. The example uses synthetic data.
 
-Use your own business key, expected effect, actual handler and independent query before relying on the verdict. A pass covers the observed sequential case only. For a guided session, [request a private fit call](mailto:rahul.trikha@gmail.com?subject=asimulator%20retry%20pilot). Send no code, secrets or customer data.
+## Try a regression
 
-The CLI and example are available under MIT or Apache-2.0 at your option. The guided pilot is a separate service.
+With the Linux x86-64 CLI on your PATH and Python 3.10+ with SQLite, run the following from this checkout.
+
+```sh
+./.asim/check asim local-1 results
+```
+
+Open `results/report.html`. To see the failing control in a disposable clone, change `.asim/fixture-mode` to `duplicate` and rerun in a fresh directory. Restore `async` and repeat with the same plan. Check that both payments survive once after the retry.
+
+[Connect your own handler](WEBHOOK.md) · [Schedule reference](docs/exercise.md) · [History checking](docs/histories.md) · [Read-only assistant tools](docs/agents.md)
+
+Run tests against an isolated store. Review which effects the observer captures before relying on a result. The v2 trace example remains under `consumer/`. The CLI and examples are available under MIT or Apache-2.0. The [guided pilot](https://asimulator.clear-ridge-650.runkeg.dev/pilot#pilot) is a separate service.

@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "payload_blake3": "430a053d12d52eff9a9f9a68e169b1c51b69a36b9696bda7efaaf85e05b58aff",
+  "schedules": [
+    "A B A @100ms"
+  ],
+  "timeout_ms": 10000,
+  "settle_ms": 4000
+}

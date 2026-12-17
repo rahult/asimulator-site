@@ -1,0 +1,11 @@
+{
+  "path": "/credits",
+  "accepted": [200, 201, 202],
+  "rejected": [409],
+  "payloads": {
+    "USD/700/wallet": {"run":"$fixture", "key":"$key", "amount":700, "currency":"USD", "wallet":"wallet"},
+    "USD/701/wallet": {"run":"$fixture", "key":"$key", "amount":701, "currency":"USD", "wallet":"wallet"}
+  },
+  "read": "SELECT business_key, currency || '/' || amount || '/' || wallet FROM credits WHERE run_id=:fixture ORDER BY rowid",
+  "pending": "SELECT COUNT(*) FROM pending WHERE run_id=:fixture"
+}

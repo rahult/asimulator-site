@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Run from the generated project. Positional arguments are the CLI, build and output path.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${1:?Supply the path to asim}" "${2:?Supply the tested revision}" "${3:?Supply an unused results path}"
+args=()
+if [[ -f .asim/conflict.txt ]]; then args+=(--conflict-value="$(cat .asim/conflict.txt)"); fi
+exec .asim/with-service "$1" exercise --build "$2" --out "$3" --value="$(cat .asim/value.txt)" \
+    --replay .asim/plan.json "${args[@]}" -- ./.asim/adapter

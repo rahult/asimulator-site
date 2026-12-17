@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Run the given verifier with an isolated local service. No background daemon."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+if len(sys.argv) < 2:
+    raise SystemExit("Supply the verifier command and arguments")
+mode_file = root / ".asim" / "fixture-mode"
+if not mode_file.is_file():
+    if not os.environ.get("ASIM_TEST_PORT") or not os.environ.get("ASIM_TEST_DB"):
+        raise SystemExit("Start your loopback test service and set ASIM_TEST_PORT and ASIM_TEST_DB")
+    sys.exit(subprocess.run(sys.argv[1:], cwd=root).returncode)
+if "ASIM_TEST_PORT" in os.environ or "ASIM_TEST_DB" in os.environ:
+    raise SystemExit("Remove .asim/fixture-mode before targeting your service")
+mode = mode_file.read_text().strip()
+if mode not in {"fixed", "async", "duplicate", "pending", "wrong"}:
+    raise SystemExit("Invalid fixture mode")
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(root))
+from fixture import server
+
+print(f"Bundled synthetic webhook ({mode}). Remove .asim/fixture-mode to use your service.", flush=True)
+with tempfile.TemporaryDirectory() as tmp, server(Path(tmp) / "credits.db", mode) as service:
+    env = dict(os.environ, ASIM_TEST_PORT=str(service.server_port), ASIM_TEST_DB=str(service.path))
+    result = subprocess.run(sys.argv[1:], cwd=root, env=env)
+sys.exit(result.returncode)
